@@ -165,10 +165,18 @@ class Users extends dbJSON {
 		return Text::randomText(SALT_LENGTH);
 	}
 
-	public function generatePasswordHash($password, $salt)
+	/**
+	 * @param string|null $salt Deprecated; ignored since password_hash() generates its own salt.
+	 */
+	public function generatePasswordHash(string $password, ?string $salt = null): string
 	{
-		return sha1($password.$salt);
+		return password_hash($password, PASSWORD_DEFAULT);
 	}
+
+    public function verifyPassword(string $password, string $hash): bool
+    {
+        return password_verify($password, $hash);
+    }
 
 	public function setRememberToken($username, $token)
 	{

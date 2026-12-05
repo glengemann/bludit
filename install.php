@@ -497,10 +497,9 @@ function install($adminPassword, $timezone)
 	);
 	file_put_contents(PATH_DATABASES . 'site.php', $dataHead . json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
 
-	// File users.php
-	$salt = uniqid();
-	$passwordHash = sha1($adminPassword . $salt);
-	$tokenAuth = md5(uniqid() . time() . DOMAIN);
+	$passwordHash = password_hash($adminPassword, PASSWORD_DEFAULT);
+
+  $tokenAuth = md5(uniqid() . time() . DOMAIN);
 
 	$data = array(
 		'admin' => array(
@@ -510,7 +509,7 @@ function install($adminPassword, $timezone)
 			'description' => '',
 			'role' => 'admin',
 			'password' => $passwordHash,
-			'salt' => $salt,
+			'salt' => '',
 			'email' => '',
 			'registered' => $currentDate,
 			'tokenRemember' => '',

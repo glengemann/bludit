@@ -138,8 +138,7 @@ class Login
 			return false;
 		}
 
-		$passwordHash = $this->users->generatePasswordHash($password, $user->salt());
-		if ($passwordHash === $user->password()) {
+		if (true === $this->users->verifyPassword($password, $user->password())) {
 			$this->setLogin($username, $user->role());
 			Log::set(__METHOD__ . LOG_SEP . 'Successful user login by username and password - Username [' . $username . ']');
 			return true;
