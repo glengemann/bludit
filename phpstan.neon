@@ -1,0 +1,11 @@
+parameters:
+    customRulesetUsed: true
+    phpVersion: 80300
+    tmpDir: tools/phpstan/.cache
+    paths:
+        - bl-content
+        - bl-kernel
+        - bl-plugins
+        - bl-themes
+        - index.php
+        - install.php

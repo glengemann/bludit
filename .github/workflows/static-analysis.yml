@@ -1,0 +1,55 @@
+name: "Static Code Analysis (Security)"
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.3'
+  PHPSTAN_VERSION: '2.4.0'
+  EXTENSION_INSTALLER_VERSION: '1.4.4'
+  PHPSTAN_SECURITY_VERSION: '0.3.0'
+  PHPSTAN_DISALLOWED_CALLS_VERSION: '4.15.1'
+
+jobs:
+  phpstan-security:
+    name: PHPStan Security & Taint Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, gd, dom, json, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache static analysis tools
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: tools/phpstan
+          key: ${{ runner.os }}-phpstan-php${{ env.PHP_VERSION }}-${{ env.PHPSTAN_VERSION }}-${{ env.EXTENSION_INSTALLER_VERSION }}-${{ env.PHPSTAN_SECURITY_VERSION }}-${{ env.PHPSTAN_DISALLOWED_CALLS_VERSION }}
+
+      - name: Install PHPStan security tools
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        run: make phpstan-install
+
+      - name: Run PHPStan security & taint analysis
+        run: make phpstan
