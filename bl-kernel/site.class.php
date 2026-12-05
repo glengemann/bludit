@@ -11,8 +11,11 @@ class Site extends dbJSON
 		'language' =>		'en',
 		'locale' =>		'en, en_US, en_AU, en_CA, en_GB, en_IE, en_NZ',
 		'timezone' =>		'America/Argentina/Buenos_Aires',
-		'theme' =>		'alternative',
+		'theme' =>		'flavor',
 		'adminTheme' =>		'booty',
+		'adminColorMode' =>	'system', // system, light or dark
+		'loginBackground' =>	true,
+		'loginCardStyle' =>	'glass', // glass, solid or dark-glass
 		'homepage' =>		'',
 		'pageNotFound' =>	'',
 		'uriPage' =>		'/',
@@ -57,6 +60,9 @@ class Site extends dbJSON
 		'markdownParser' =>	true,
 		'customFields' =>	'{}'
 	);
+
+	// Cache of themeLocked(), theme name => TRUE/FALSE
+	private $lockedThemes = array();
 
 	function __construct()
 	{
@@ -292,16 +298,61 @@ class Site extends dbJSON
 		return $this->getField('timeFormat');
 	}
 
-	// Returns the site theme name
+	// Returns the site theme name, a theme of Bludit PRO without a valid license
+	// is replaced by the default theme, the setting is kept so the theme is back
+	// when the license is valid again
 	public function theme()
 	{
-		return $this->getField('theme');
+		$theme = $this->getField('theme');
+		if ($this->themeLocked($theme)) {
+			return $this->dbFields['theme'];
+		}
+		return $theme;
+	}
+
+	// Returns TRUE if the theme is part of Bludit PRO and there is no valid
+	// license, the metadata is read once per request
+	public function themeLocked($theme)
+	{
+		if (defined('BLUDIT_PRO')) {
+			return false;
+		}
+
+		if (!isset($this->lockedThemes[$theme])) {
+			$locked = false;
+			if (Sanitize::pathFile(PATH_THEMES, $theme . DS . 'metadata.json')) {
+				$metadata = json_decode(file_get_contents(PATH_THEMES . $theme . DS . 'metadata.json'), true);
+				$locked = isset($metadata['pro']) && $metadata['pro'] === true;
+			}
+			$this->lockedThemes[$theme] = $locked;
+		}
+		return $this->lockedThemes[$theme];
 	}
 
 	// Returns the admin theme name
 	public function adminTheme()
 	{
 		return $this->getField('adminTheme');
+	}
+
+	// Returns true when the login page shows the photo of the part of the day
+	public function loginBackground()
+	{
+		return (bool) $this->getField('loginBackground');
+	}
+
+	// Returns the style of the login form over the photo: glass, solid or dark-glass
+	public function loginCardStyle()
+	{
+		$style = $this->getField('loginCardStyle');
+		return in_array($style, array('solid', 'dark-glass'), true) ? $style : 'glass';
+	}
+
+	// Returns the admin color mode: system, light or dark
+	public function adminColorMode()
+	{
+		$mode = $this->getField('adminColorMode');
+		return in_array($mode, array('light', 'dark'), true) ? $mode : 'system';
 	}
 
 	// Returns the footer text

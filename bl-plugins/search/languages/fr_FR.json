@@ -7,8 +7,8 @@
 	"search": "Chercher",
 	"show-button-search": "Montrer le bouton de recherche",
 	"search-results-for": "Résultats pour",
-	"result-found": "Résultat trouvé",
-	"results-found": "Résultats trouvés",
+	"result-found": "résultat trouvé",
+	"results-found": "résultats trouvés",
 	"no-results-found": "Aucun résultat trouvé",
 	"no-pages-found-for-the-search": "Aucune page trouvée pour la recherche \"%s\"",
 	"suggestions": "Suggestions",
@@ -19,6 +19,5 @@
 	"highlight-search-terms-in-results": "Mettre en surbrillance les termes recherchés dans les résultats",
 	"show-result-count": "Montrer le nombre de résultats",
 	"search-in-tags": "Rechercher dans les tags",
-	"search-in-categories": "Rechercher dans les catégories",
-	"excerpt-length-(characters)": "Longueur de l'extrait (caractères)"
+	"search-in-categories": "Rechercher dans les catégories"
 }

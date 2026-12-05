@@ -25,7 +25,7 @@ echo Bootstrap::formTitle(array('title' => $L->g('Upload a plugin')));
 
 echo '<p class="text-muted">' . $L->g('Select the zip file of the plugin, the plugin is verified before being installed') . '</p>';
 
-echo Bootstrap::formOpen(array('method' => 'post', 'enctype' => 'multipart/form-data', 'class' => 'mb-5'));
+echo Bootstrap::formOpen(array('method' => 'post', 'enctype' => 'multipart/form-data', 'class' => 'form-card mb-5'));
 echo Bootstrap::formInputHidden(array('name' => 'tokenCSRF', 'value' => $security->getTokenCSRF()));
 echo Bootstrap::formInputHidden(array('name' => 'action', 'value' => 'upload'));
 echo Bootstrap::formInputFile(array('name' => 'pluginZip', 'label' => $L->g('Zip file')));
@@ -37,6 +37,15 @@ echo Bootstrap::formClose();
 // ============================================================================
 
 echo Bootstrap::formTitle(array('title' => $L->g('Plugins directory')));
+
+// Without sodium or openssl the index can't be verified, nothing to retry
+if (!Signature::available()) {
+	echo Bootstrap::alert(array(
+		'class' => 'alert-warning',
+		'text' => $L->g('Install the PHP extension sodium or openssl to install plugins from the plugins directory')
+	));
+	return;
+}
 
 // The directory is not available, the user is still able to upload a zip file
 if ($pluginsDirectory === false) {
@@ -64,7 +73,10 @@ if (empty($pluginsDirectory)) {
 
 ?>
 
-<input type="text" dir="auto" class="form-control mb-3" id="search" placeholder="<?php $L->p('Search') ?>">
+<label class="list-search mb-3">
+	<span class="fa fa-search"></span>
+	<input type="text" dir="auto" id="search" placeholder="<?php $L->p('Search plugins') ?>" autocomplete="off">
+</label>
 <script>
 	$(document).ready(function() {
 		$("#search").on("keyup", function() {
@@ -86,6 +98,7 @@ if (empty($pluginsDirectory)) {
 <?php
 
 echo '
+<div class="table-card">
 <table class="table">
 	<tbody>
 ';
@@ -96,8 +109,8 @@ foreach ($pluginsDirectory as $pluginId => $plugin) {
 	echo '<tr id="' . $pluginId . '" class="searchItem">';
 
 	echo '<td class="align-middle w-25">
-		<div class="searchText">' . Sanitize::html($plugin['name']) . '</div>
-		<div class="mt-1">';
+		<div class="searchText row-title">' . Sanitize::html($plugin['name']) . '</div>
+		<div class="row-links">';
 
 	if ($installed) {
 		echo '<span class="text-muted">' . $L->g('Installed') . '</span>';
@@ -115,17 +128,17 @@ foreach ($pluginsDirectory as $pluginId => $plugin) {
 	echo '</div>';
 	echo '</td>';
 
-	echo '<td class="searchText align-middle d-none d-sm-table-cell">';
+	echo '<td class="searchText align-middle d-none d-sm-table-cell row-text">';
 	echo Sanitize::html(PluginsDirectory::description($plugin));
 	echo '</td>';
 
 	echo '<td class="text-center align-middle d-none d-lg-table-cell">';
-	echo '<span>' . Sanitize::html($plugin['version']) . '</span>';
+	echo '<span class="row-muted">' . Sanitize::html($plugin['version']) . '</span>';
 	echo '</td>';
 
 	echo '<td class="text-center align-middle d-none d-lg-table-cell">';
 	if (!empty($plugin['website'])) {
-		echo '<a target="_blank" rel="noopener noreferrer" href="' . Sanitize::html($plugin['website']) . '">' . Sanitize::html($plugin['author']) . '</a>';
+		echo '<a class="row-muted" target="_blank" rel="noopener noreferrer" href="' . Sanitize::html($plugin['website']) . '">' . Sanitize::html($plugin['author']) . '</a>';
 	} else {
 		echo Sanitize::html($plugin['author']);
 	}
@@ -137,4 +150,5 @@ foreach ($pluginsDirectory as $pluginId => $plugin) {
 echo '
 	</tbody>
 </table>
+</div>
 ';

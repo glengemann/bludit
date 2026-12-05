@@ -49,6 +49,18 @@ class Login
 					Session::destroy();
 					return false;
 				}
+				// The password changed after the login, the session is not valid anymore
+				if (!hash_equals($this->passwordFingerPrint($userDB), (string) Session::get('passwordFingerPrint'))) {
+					Log::set(__METHOD__ . LOG_SEP . 'Password of the user changed, destroying the session.');
+					Session::destroy();
+					return false;
+				}
+				// A user without role gets an empty role, checkRole() denies every access
+				$role = isset($userDB['role']) ? $userDB['role'] : '';
+				if (Session::get('role') !== $role) {
+					Log::set(__METHOD__ . LOG_SEP . 'Role of the user changed, updating the session.');
+					Session::set('role', $role);
+				}
 				return true;
 			} else {
 				Log::set(__METHOD__ . LOG_SEP . 'Session username empty, destroying the session.');
@@ -70,6 +82,7 @@ class Login
 		Session::set('username',	$username);
 		Session::set('role', 		$role);
 		Session::set('fingerPrint',	$this->fingerPrint());
+		Session::set('passwordFingerPrint', $this->passwordFingerPrint($this->users->getUserDB($username)));
 		Session::set('sessionTime',	time());
 
 		Log::set(__METHOD__ . LOG_SEP . 'User logged, fingerprint [' . $this->fingerPrint() . ']');
@@ -90,12 +103,11 @@ class Login
 		Log::set(__METHOD__ . LOG_SEP . 'Cookies set for Remember Me.');
 	}
 
+	// Destroy the cookies of Remember Me
+	// The tokens on the users database are not modified, the cookies come from the
+	// visitor and anyone can send invalid values
 	public function invalidateRememberMe()
 	{
-		// Invalidate all tokens on the user databases
-		$this->users->invalidateAllRememberTokens();
-
-		// Destroy the cookies
 		Cookie::set(REMEMBER_COOKIE_USERNAME, '', -1);
 		Cookie::set(REMEMBER_COOKIE_TOKEN, '', -1);
 		unset($_COOKIE[REMEMBER_COOKIE_USERNAME]);
@@ -181,8 +193,20 @@ class Login
 		return sha1($agent);
 	}
 
+	// Identifies the current password of the user, it changes when the password changes
+	private function passwordFingerPrint($userDB)
+	{
+		return $userDB === false ? '' : hash('sha256', $userDB['password']);
+	}
+
 	public function logout()
 	{
+		// Only the token of the user logged, the other users keep their sessions
+		$user = $this->users->getUserDB($this->username());
+		if ($user !== false && !empty($user['tokenRemember'])) {
+			$this->users->setRememberToken($this->username(), '');
+		}
+
 		$this->invalidateRememberMe();
 		Session::destroy();
 		return true;

@@ -35,6 +35,40 @@ class Bootstrap
 EOF;
 	}
 
+	// Opens a modal with the standard header, close it with modalClose()
+	// or the X on the top right
+	public static function modalOpen($args)
+	{
+		$id = $args['id'];
+		$title = $args['title'];
+		$icon = isset($args['icon']) ? '<i class="fa fa-' . $args['icon'] . '"></i> ' : '';
+		$size = empty($args['size']) ? '' : ' ' . $args['size'];
+
+		global $L;
+		$closeLabel = $L->g('Close');
+
+		return <<<EOF
+<div id="$id" class="modal fade" tabindex="-1" aria-labelledby="{$id}Title" aria-hidden="true">
+<div class="modal-dialog modal-dialog-scrollable$size">
+<div class="modal-content">
+<div class="modal-header">
+	<h5 id="{$id}Title" class="modal-title">$icon$title</h5>
+	<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="$closeLabel"></button>
+</div>
+<div class="modal-body">
+EOF;
+	}
+
+	public static function modalClose()
+	{
+		return <<<EOF
+</div>
+</div>
+</div>
+</div>
+EOF;
+	}
+
 	public static function link($args)
 	{
 		$class = isset($args['icon']) ? 'link-icon' : '';
@@ -103,7 +137,7 @@ EOF;
 	{
 		$title = $args['title'];
 		return <<<EOF
-<h6 class="mt-4 mb-2 pb-2 border-bottom text-uppercase">$title</h6>
+<h6 class="form-section-title">$title</h6>
 EOF;
 	}
 

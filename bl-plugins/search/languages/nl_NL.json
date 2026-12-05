@@ -6,8 +6,8 @@
     "search": "Zoeken",
     "show-button-search": "Knop Zoeken tonen",
     "search-results-for": "Zoekresultaten voor",
-    "result-found": "Resultaat gevonden",
-    "results-found": "Resultaten gevonden",
+    "result-found": "resultaat gevonden",
+    "results-found": "resultaten gevonden",
     "no-results-found": "Geen resultaten gevonden",
     "no-pages-found-for-the-search": "Er zijn geen pagina's gevonden die \"%s\" bevatten",
     "suggestions": "Suggesties",
@@ -18,6 +18,5 @@
     "highlight-search-terms-in-results": "Zoektermen markeren in resultaten",
     "show-result-count": "Aantal resultaten weergeven",
     "search-in-tags": "Zoeken in tags",
-    "search-in-categories": "Zoeken in categorieën",
-    "excerpt-length-(characters)": "Lengte citaat (tekens)"
+    "search-in-categories": "Zoeken in categorieën"
 }

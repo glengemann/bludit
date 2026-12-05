@@ -47,52 +47,61 @@ echo Bootstrap::formInputHidden(array(
 ?>
 
 <!-- TOOLBAR -->
-<div id="jseditorToolbar" class="mb-1">
-	<div id="jseditorToolbarRight" class="btn-group btn-group-sm float-end" role="group" aria-label="Toolbar right">
-		<button type="button" class="btn btn-light" id="jsmediaManagerOpenModal" data-bs-toggle="modal" data-bs-target="#jsmediaManagerModal"><span class="fa fa-image"></span> <?php $L->p('Images') ?></button>
-		<?php Theme::plugins('editorToolbar') ?>
-		<button type="button" class="btn btn-light" id="jsoptionsSidebar" style="z-index:30"><span class="fa fa-cog"></span> <?php $L->p('Options') ?></button>
+<?php
+// The Save button saves the content with its current status, the dropdown offers the other one
+$saveStatus = ($page->draft() ? 'draft' : 'publish');
+$saveLabel = ($saveStatus == 'draft' ? $L->g('Save as draft') : $L->g('Save'));
+$otherStatus = ($saveStatus == 'draft' ? 'publish' : 'draft');
+$otherLabel = ($saveStatus == 'draft' ? $L->g('Publish') : $L->g('Save as draft'));
+?>
+<div id="jseditorToolbar" class="mb-2">
+	<div id="jseditorToolbarLeft" class="d-flex align-items-center gap-1">
+		<div class="btn-group btn-group-sm">
+			<button id="jsbuttonSave" type="button" class="btn btn-primary" data-save-status="<?php echo $saveStatus ?>"><span id="jsbuttonSaveIcon" class="fa fa-save"></span> <span id="jsbuttonSaveLabel"><?php echo $saveLabel ?></span></button>
+			<button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="<?php echo $otherLabel ?>"><span class="visually-hidden"><?php echo $otherLabel ?></span></button>
+			<ul class="dropdown-menu">
+				<li><a class="dropdown-item" href="#" id="jsbuttonSaveAlt" data-save-status="<?php echo $otherStatus ?>"><?php echo $otherLabel ?></a></li>
+			</ul>
+		</div>
+		<span id="jsscheduleBadge" class="status-badge status-badge-inline status-scheduled align-self-center d-none"><span class="fa fa-clock-o"></span> <?php $L->p('Scheduled') ?></span>
+		<button id="jsbuttonPreview" type="button" class="btn btn-sm btn-secondary"><span class="fa fa-eye"></span> <?php $L->p('Preview') ?></button>
+		<button type="button" class="btn btn-light d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#jsdeletePageModal"><span class="fa fa-trash"></span> <?php $L->p('Delete') ?></button>
 	</div>
 
-	<div id="jseditorToolbarLeft">
-		<button type="button" class="btn btn-sm btn-primary" id="jsbuttonSave"><?php echo $L->g('Save') ?></button>
-		<button id="jsbuttonPreview" type="button" class="btn btn-sm btn-secondary"><?php $L->p('Preview') ?></button>
-		<span id="jsswitchButton" data-switch="<?php echo ($page->draft() ? 'draft' : 'publish') ?>" class="ms-2 text-secondary switch-button"><i class="fa fa-square switch-icon-<?php echo ($page->draft() ? 'draft' : 'publish') ?>"></i> <?php echo ($page->draft() ? $L->g('Draft') : $L->g('Publish')) ?></span>
+	<div id="jseditorToolbarRight" class="d-flex align-items-center gap-1" role="group" aria-label="Toolbar right">
+		<button type="button" class="btn btn-light" id="jsmediaManagerOpenModal" onclick="openMediaManager('insert')"><span class="fa fa-image"></span> <?php $L->p('Images') ?></button>
+		<?php Theme::plugins('editorToolbar') ?>
+		<button type="button" class="btn btn-light d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#jsoptionsGeneralModal"><span class="fa fa-cog"></span> <?php $L->p('General') ?></button>
+		<button type="button" class="btn btn-light d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#jsoptionsAdvancedModal"><span class="fa fa-sliders"></span> <?php $L->p('Advanced') ?></button>
+		<?php if (!empty($site->customFields())) : ?>
+			<button type="button" class="btn btn-light d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#jsoptionsCustomModal"><span class="fa fa-list"></span> <?php $L->p('Custom') ?></button>
+		<?php endif ?>
+		<button type="button" class="btn btn-light d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#jsoptionsSeoModal"><span class="fa fa-search"></span> <?php $L->p('SEO') ?></button>
+		<!-- On phones the options go inside a hamburger button -->
+		<div class="btn-group btn-group-sm d-md-none" role="group">
+			<button type="button" class="btn btn-light" id="jsoptionsDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?php $L->p('Options') ?>"><span class="fa fa-bars"></span></button>
+			<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="jsoptionsDropdown">
+				<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#jsoptionsGeneralModal"><?php $L->p('General') ?></a></li>
+				<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#jsoptionsAdvancedModal"><?php $L->p('Advanced') ?></a></li>
+				<?php if (!empty($site->customFields())) : ?>
+					<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#jsoptionsCustomModal"><?php $L->p('Custom') ?></a></li>
+				<?php endif ?>
+				<li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#jsoptionsSeoModal"><?php $L->p('SEO') ?></a></li>
+				<li><hr class="dropdown-divider"></li>
+				<li><a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#jsdeletePageModal"><?php $L->p('Delete') ?></a></li>
+			</ul>
+		</div>
 	</div>
 
 	<?php if ($page->scheduled()) : ?>
 		<div class="alert alert-warning p-1 mt-1 mb-0"><?php $L->p('scheduled') ?>: <?php echo $page->date(SCHEDULED_DATE_FORMAT) ?></div>
 	<?php endif; ?>
 </div>
-<script>
-	$(document).ready(function() {
-		$("#jsoptionsSidebar").on("click", function() {
-			$("#jseditorSidebar").toggle();
-			$("#jsshadow").toggle();
-		});
 
-		$("#jsshadow").on("click", function() {
-			$("#jseditorSidebar").toggle();
-			$("#jsshadow").toggle();
-		});
-	});
-</script>
-
-<!-- SIDEBAR OPTIONS -->
-<div id="jseditorSidebar">
-	<nav>
-		<div class="nav nav-tabs" id="nav-tab" role="tablist">
-			<a class="nav-link active show" id="nav-general-tab" data-bs-toggle="tab" href="#nav-general" role="tab" aria-controls="general"><?php $L->p('General') ?></a>
-			<a class="nav-link" id="nav-advanced-tab" data-bs-toggle="tab" href="#nav-advanced" role="tab" aria-controls="advanced"><?php $L->p('Advanced') ?></a>
-			<?php if (!empty($site->customFields())) : ?>
-				<a class="nav-link" id="nav-custom-tab" data-bs-toggle="tab" href="#nav-custom" role="tab" aria-controls="custom"><?php $L->p('Custom') ?></a>
-			<?php endif ?>
-			<a class="nav-link" id="nav-seo-tab" data-bs-toggle="tab" href="#nav-seo" role="tab" aria-controls="seo"><?php $L->p('SEO') ?></a>
-		</div>
-	</nav>
-
-	<div class="tab-content pe-3 ps-3 pb-3">
-		<div id="nav-general" class="tab-pane fade show active" role="tabpanel" aria-labelledby="general-tab">
+<!-- OPTIONS: each group has its own modal, they stay inside the form -->
+<?php echo Bootstrap::modalOpen(array('id' => 'jsoptionsGeneralModal', 'title' => $L->g('General'), 'icon' => 'cog', 'size' => 'modal-lg')) ?>
+			<div class="row">
+			<div class="col-md-7">
 			<?php
 			// Category
 			echo Bootstrap::formSelectBlock(array(
@@ -101,21 +110,51 @@ echo Bootstrap::formInputHidden(array(
 				'selected' => $page->categoryKey(),
 				'class' => '',
 				'emptyOption' => '- ' . $L->g('Uncategorized') . ' -',
-				'options' => $categories->getKeyNameArray()
+				'options' => $categories->getKeyNameArray(),
+				'tip' => $L->g('choose-a-category-to-organize-your-content')
 			));
 
-			// Description
-			echo Bootstrap::formTextareaBlock(array(
-				'name' => 'description',
-				'label' => $L->g('Description'),
-				'selected' => '',
-				'class' => '',
-				'value' => $page->description(),
-				'rows' => 5,
-				'placeholder' => $L->get('this-field-can-help-describe-the-content')
+			// Tags: a picker that suggests the existing tags, the hidden input keeps the comma separated list
+			$pageTags = $page->tags(true);
+			$tagOptions = '';
+			foreach (array_unique(array_merge(array_values($tags->getKeyNameArray()), array_values($pageTags))) as $tagName) {
+				$tagOptions .= '<option value="' . $tagName . '"' . (in_array($tagName, $pageTags) ? ' selected' : '') . '>' . $tagName . '</option>';
+			}
+			?>
+			<div class="form-group m-0">
+				<label class="mt-4 mb-2 pb-2 border-bottom text-uppercase w-100" for="jstagsPicker"><?php $L->p('Tags') ?></label>
+				<input type="hidden" id="jstags" name="tags" value="<?php echo implode(',', $pageTags) ?>">
+				<select id="jstagsPicker" class="form-select" multiple><?php echo $tagOptions ?></select>
+				<small class="form-text text-muted"><?php $L->p('Write the tags separated by commas') ?></small>
+			</div>
+			<script>
+				$(document).ready(function() {
+					$("#jstagsPicker").select2({
+						tags: true,
+						tokenSeparators: [","],
+						theme: "bootstrap-5",
+						width: "100%",
+						placeholder: "",
+						dropdownParent: $("#jsoptionsGeneralModal")
+					}).on("change", function() {
+						$("#jstags").val(($(this).val() || []).join(","));
+					});
+				});
+			</script>
+			<?php
+
+			// Date
+			echo Bootstrap::formInputTextBlock(array(
+				'name' => 'date',
+				'label' => $L->g('Date'),
+				'placeholder' => '',
+				'value' => $page->dateRaw(),
+				'tip' => $L->g('date-format-format')
 			));
 			?>
 
+			</div>
+			<div class="col-md-5">
 			<!-- Cover Image -->
 			<?php
 			$coverImage = $page->coverImage(false);
@@ -126,41 +165,66 @@ echo Bootstrap::formInputHidden(array(
 			}
 			?>
 			<label class="mt-4 mb-2 pb-2 border-bottom text-uppercase w-100"><?php $L->p('Cover Image') ?></label>
-			<div>
-				<img id="jscoverImagePreview" class="mx-auto d-block w-100" alt="Cover image preview" src="<?php echo (empty($coverImage) ? HTML_PATH_CORE_IMG . 'default.svg' : $page->coverImage()) ?>" />
+			<!-- Click to select an image, click again to remove it -->
+			<div id="jscoverImageBox" class="cover-image">
+				<img id="jscoverImagePreview" class="cover-image-preview" alt="Cover image preview" src="<?php echo ($page->coverImage() ? $page->coverImage() : HTML_PATH_CORE_IMG . 'default.svg') ?>" />
+				<span class="cover-image-remove"><span class="fa fa-trash"></span></span>
+				<span class="cover-image-placeholder"><span class="fa fa-image"></span><?php $L->p('Select cover image') ?></span>
 			</div>
-			<div class="mt-2 text-center">
-				<button type="button" id="jsbuttonSelectCoverImage" class="btn btn-primary btn-sm"><?php echo $L->g('Select cover image') ?></button>
-				<button type="button" id="jsbuttonRemoveCoverImage" class="btn btn-secondary btn-sm"><?php echo $L->g('Remove cover image') ?></button>
+			<?php
+			// External cover image
+			echo Bootstrap::formInputTextBlock(array(
+				'name' => 'externalCoverImage',
+				'label' => $L->g('External cover image'),
+				'placeholder' => "https://",
+				'value' => $externalCoverImage,
+				'tip' => $L->g('Set a cover image from external URL, such as a CDN or some server dedicated for images.')
+			));
+			?>
+			</div>
 			</div>
 			<script>
 				$(document).ready(function() {
-					$("#jscoverImagePreview").on("click", function() {
-						openMediaManager();
+					// The media manager is another modal: swap them and come back when it closes
+					var generalModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('jsoptionsGeneralModal'));
+					var backToGeneral = false;
+					var coverImageBox = $("#jscoverImageBox");
+					var coverImageDefault = HTML_PATH_CORE_IMG + 'default.svg';
+
+					function coverImageIsSet() {
+						return $("#jscoverImagePreview").attr('src') != coverImageDefault;
+					}
+
+					// The tooltip tells what the click is going to do
+					coverImageBox.on("mouseenter", function() {
+						$(this).attr('title', coverImageIsSet() ? "<?php $L->p('Remove cover image') ?>" : "<?php $L->p('Select cover image') ?>");
 					});
 
-					$("#jsbuttonSelectCoverImage").on("click", function() {
-						openMediaManager();
+					coverImageBox.on("click", function() {
+						if (coverImageIsSet()) {
+							$("#jscoverImage").val('');
+							$("#jsexternalCoverImage").val('');
+							$("#jscoverImagePreview").attr('src', coverImageDefault);
+							return;
+						}
+						backToGeneral = true;
+						// Open the media manager once the general modal is hidden, otherwise
+						// Bootstrap removes the modal-open class from the body after it opens
+						document.getElementById('jsoptionsGeneralModal').addEventListener('hidden.bs.modal', function() { openMediaManager('cover'); }, { once: true });
+						generalModal.hide();
 					});
-
-					$("#jsbuttonRemoveCoverImage").on("click", function() {
-						$("#jscoverImage").val('');
-						$("#jscoverImagePreview").attr('src', HTML_PATH_CORE_IMG + 'default.svg');
+					document.getElementById('jsmediaManagerModal').addEventListener('hidden.bs.modal', function() {
+						if (backToGeneral) {
+							backToGeneral = false;
+							generalModal.show();
+						}
 					});
 				});
 			</script>
-		</div>
-		<div id="nav-advanced" class="tab-pane fade" role="tabpanel" aria-labelledby="advanced-tab">
-			<?php
-			// Date
-			echo Bootstrap::formInputTextBlock(array(
-				'name' => 'date',
-				'label' => $L->g('Date'),
-				'placeholder' => '',
-				'value' => $page->dateRaw(),
-				'tip' => $L->g('date-format-format')
-			));
+<?php echo Bootstrap::modalClose() ?>
 
+<?php echo Bootstrap::modalOpen(array('id' => 'jsoptionsAdvancedModal', 'title' => $L->g('Advanced'), 'icon' => 'sliders', 'size' => 'modal-lg')) ?>
+			<?php
 			// Type
 			echo Bootstrap::formSelectBlock(array(
 				'name' => 'typeSelector',
@@ -180,15 +244,6 @@ echo Bootstrap::formInputHidden(array(
 				'label' => $L->g('Position'),
 				'tip' => $L->g('Field used when ordering content by position'),
 				'value' => $page->position()
-			));
-
-			// Tags
-			echo Bootstrap::formInputTextBlock(array(
-				'name' => 'tags',
-				'label' => $L->g('Tags'),
-				'placeholder' => '',
-				'tip' => $L->g('Write the tags separated by commas'),
-				'value' => $page->tags()
 			));
 
 			// Parent
@@ -218,6 +273,7 @@ echo Bootstrap::formInputHidden(array(
 					var parent = $("#jsparent").select2({
 						placeholder: "",
 						allowClear: true,
+						dropdownParent: $("#jsoptionsAdvancedModal"),
 						theme: "bootstrap-5",
 						minimumInputLength: 2,
 						ajax: {
@@ -239,7 +295,7 @@ echo Bootstrap::formInputHidden(array(
 						templateResult: function(data) {
 							var html = data.text
 							if (data.type == "static") {
-								html += '<span class="badge rounded-pill text-bg-light">' + data.type + '</span>';
+								html += ' <span class="status-badge status-badge-inline status-static">' + data.type + '</span>';
 							}
 							return html;
 						}
@@ -258,14 +314,6 @@ echo Bootstrap::formInputHidden(array(
 				'tip' => $L->g('Write a template name to filter the page in the theme and change the style of the page.')
 			));
 
-			echo Bootstrap::formInputTextBlock(array(
-				'name' => 'externalCoverImage',
-				'label' => $L->g('External cover image'),
-				'placeholder' => "https://",
-				'value' => $externalCoverImage,
-				'tip' => $L->g('Set a cover image from external URL, such as a CDN or some server dedicated for images.')
-			));
-
 			// Username
 			echo Bootstrap::formInputTextBlock(array(
 				'name' => '',
@@ -281,6 +329,7 @@ echo Bootstrap::formInputHidden(array(
 					// Changes in External cover image input
 					$("#jsexternalCoverImage").change(function() {
 						$("#jscoverImage").val($(this).val());
+						$("#jscoverImagePreview").attr('src', $(this).val() ? $(this).val() : HTML_PATH_CORE_IMG + 'default.svg');
 					});
 
 					// Datepicker
@@ -289,10 +338,10 @@ echo Bootstrap::formInputHidden(array(
 					});
 				});
 			</script>
-		</div>
+<?php echo Bootstrap::modalClose() ?>
 
-		<?php if (!empty($site->customFields())) : ?>
-			<div id="nav-custom" class="tab-pane fade" role="tabpanel" aria-labelledby="custom-tab">
+<?php if (!empty($site->customFields())) : ?>
+<?php echo Bootstrap::modalOpen(array('id' => 'jsoptionsCustomModal', 'title' => $L->g('Custom'), 'icon' => 'list', 'size' => 'modal-lg')) ?>
 				<?php
 				$customFields = $site->customFields();
 				foreach ($customFields as $field => $options) {
@@ -318,10 +367,10 @@ echo Bootstrap::formInputHidden(array(
 					}
 				}
 				?>
-			</div>
-		<?php endif ?>
+<?php echo Bootstrap::modalClose() ?>
+<?php endif ?>
 
-		<div id="nav-seo" class="tab-pane fade" role="tabpanel" aria-labelledby="seo-tab">
+<?php echo Bootstrap::modalOpen(array('id' => 'jsoptionsSeoModal', 'title' => $L->g('SEO'), 'icon' => 'search', 'size' => 'modal-lg')) ?>
 			<?php
 			// Friendly URL
 			echo Bootstrap::formInputTextBlock(array(
@@ -331,6 +380,24 @@ echo Bootstrap::formInputHidden(array(
 				'placeholder' => $L->g('Leave empty for autocomplete by Bludit.'),
 				'value' => $page->slug()
 			));
+
+			// Meta description
+			echo Bootstrap::formTextareaBlock(array(
+				'name' => 'description',
+				'label' => $L->g('Meta description'),
+				'selected' => '',
+				'class' => '',
+				'value' => $page->description(),
+				'rows' => 4,
+				'placeholder' => '',
+				'tip' => ''
+			));
+			?>
+			<small class="form-text text-muted d-flex justify-content-between gap-3">
+				<span><?php $L->p('meta-description-tip') ?></span>
+				<span id="jsmetaDescriptionCounter" class="text-nowrap"><span id="jsmetaDescriptionCount">0</span>/160</span>
+			</small>
+			<?php
 
 			// Robots
 			echo Bootstrap::formCheckbox(array(
@@ -362,9 +429,7 @@ echo Bootstrap::formInputHidden(array(
 				'tip' => $L->g('This tells search engines not to save a cached copy of this page.')
 			));
 			?>
-		</div>
-	</div>
-</div>
+<?php echo Bootstrap::modalClose() ?>
 
 <!-- Custom fields: TOP -->
 <?php
@@ -400,6 +465,11 @@ foreach ($customFields as $field => $options) {
 <!-- Title -->
 <div class="form-group mb-1">
 	<input id="jstitle" name="title" type="text" dir="auto" class="form-control form-control-lg rounded-0" value="<?php echo $page->title() ?>" placeholder="<?php $L->p('Enter title') ?>">
+</div>
+
+<!-- URL of the content, click to change it -->
+<div id="jsurlPreview" class="mb-1 d-none">
+	<a href="#" class="small text-muted text-decoration-none" data-bs-toggle="modal" data-bs-target="#jsoptionsSeoModal"><span class="fa fa-link"></span> <span id="jsurlPreviewText"></span></a>
 </div>
 
 <!-- Editor -->
@@ -477,26 +547,28 @@ foreach ($customFields as $field => $options) {
 			};
 		}
 		if (typeof editorInsertMedia != "function") {
-			window.editorInsertMedia = function(filename) {
-				$("#jseditor").val($('#jseditor').val() + '<img src="' + filename + '" alt="">');
+			window.editorInsertMedia = function(filename, alt) {
+				var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : '';
+				$("#jseditor").val($('#jseditor').val() + '<img src="' + sanitizeHTML(filename) + '" alt="' + sanitizeHTML(String(imageAlt)) + '">');
 			};
 		}
 		if (typeof editorInsertLinkedMedia != "function") {
-			window.editorInsertLinkedMedia = function(filename, link) {
-				$("#jseditor").val($('#jseditor').val() + '<a href="' + link + '"><img src="' + filename + '" alt=""></a>');
+			window.editorInsertLinkedMedia = function(filename, link, alt) {
+				var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : '';
+				$("#jseditor").val($('#jseditor').val() + '<a href="' + sanitizeHTML(link) + '"><img src="' + sanitizeHTML(filename) + '" alt="' + sanitizeHTML(String(imageAlt)) + '"></a>');
 			};
 		}
 
-		// Button switch
-		$("#jsswitchButton").on("click", function() {
-			if ($(this).data("switch") == "publish") {
-				$(this).html('<i class="fa fa-square switch-icon-draft"></i> <?php $L->p('Draft') ?>');
-				$(this).data("switch", "draft");
-			} else {
-				$(this).html('<i class="fa fa-square switch-icon-publish"></i> <?php $L->p('Publish') ?>');
-				$(this).data("switch", "publish");
-			}
-		});
+		// URL under the title, built from the parent and the friendly URL
+		window.updateUrlPreview = function() {
+			var slug = $("#jsslug").val();
+			var parent = $("#jsparent").val();
+			$("#jsurlPreviewText").text(<?php echo json_encode(DOMAIN_PAGES) ?> + (parent ? parent + "/" : "") + slug);
+			$("#jsurlPreview").toggleClass("d-none", !slug);
+		};
+		$("#jsslug").on("input", updateUrlPreview);
+		$("#jsparent").on("change", updateUrlPreview);
+		updateUrlPreview();
 
 		// Button preview
 		$("#jsbuttonPreview").on("click", function() {
@@ -510,33 +582,25 @@ foreach ($customFields as $field => $options) {
 			});
 		});
 
-		// Button Save
-		$("#jsbuttonSave").on("click", function() {
-			// If the switch is setted to "published", get the value from the selector
-			if ($("#jsswitchButton").data("switch") == "publish") {
-				var value = $("#jstypeSelector option:selected").val();
-				$("#jstype").val(value);
-			} else {
-				$("#jstype").val("draft");
+		// Button Save: "draft" or the type selected in Advanced > Type
+		function saveWithStatus(status) {
+			var type = 'draft';
+			if (status == 'publish') {
+				type = $("#jstypeSelector option:selected").val();
 			}
 
-			// Get the content
+			$("#jstype").val(type);
 			$("#jscontent").val(editorGetContent());
-
-			// Submit the form
 			$("#jsform").submit();
+		}
+
+		$("#jsbuttonSave").on("click", function() {
+			saveWithStatus($(this).data("save-status"));
 		});
 
-		// Button Save as draft
-		$("#jsbuttonDraft").on("click", function() {
-			// Set the type as draft
-			$("#jstype").val("draft");
-
-			// Get the content
-			$("#jscontent").val(editorGetContent());
-
-			// Submit the form
-			$("#jsform").submit();
+		$("#jsbuttonSaveAlt").on("click", function(e) {
+			e.preventDefault();
+			saveWithStatus($(this).data("save-status"));
 		});
 
 		// Autosave
@@ -559,6 +623,102 @@ foreach ($customFields as $field => $options) {
 				});
 			}
 		}, 1000 * 60 * AUTOSAVE_INTERVAL);
+
+		// Ctrl+S or Cmd+S saves the content instead of the browser page
+		$(document).on("keydown", function(e) {
+			var isSaveKey = (e.code == "KeyS") || (String(e.key).toLowerCase() == "s");
+			if (!e.repeat && !e.shiftKey && (e.ctrlKey || e.metaKey) && !e.altKey && isSaveKey) {
+				e.preventDefault();
+				$("#jsbuttonSave").trigger("click");
+			}
+		});
+
+		// The content is scheduled when the type is published and the date is
+		// in the future, show it on the Save button before saving
+		var defaultSaveLabel = <?php echo json_encode($saveLabel); ?>;
+		var saveStatusType = <?php echo json_encode($saveStatus); ?>;
+
+		function updateScheduleState() {
+			var scheduled = false;
+			if (saveStatusType == "publish") {
+				var type = $("#jstypeSelector option:selected").val();
+				var timestamp = Date.parse($("#jsdate").val().replace(" ", "T"));
+				scheduled = (type == "published") && !isNaN(timestamp) && timestamp > Date.now();
+			}
+
+			$("#jsbuttonSaveLabel").text(scheduled ? <?php echo json_encode($L->g('Schedule')); ?> : defaultSaveLabel);
+			$("#jsbuttonSaveIcon").toggleClass("fa-clock-o", scheduled).toggleClass("fa-save", !scheduled);
+			$("#jsscheduleBadge").toggleClass("d-none", !scheduled).attr("title", scheduled ? $("#jsdate").val() : "");
+		}
+		$("#jsdate").on("input change", updateScheduleState);
+		$("#jstypeSelector").on("change", updateScheduleState);
+		updateScheduleState();
+
+		// Warn before leaving with changes that were not saved. The editor
+		// content is compared too because it is only copied to the hidden field
+		// when the form is submitted.
+		var formSnapshot = null;
+		var contentSnapshot = null;
+		var formSubmitting = false;
+
+		function formState() {
+			var fields = $("#jsform").serializeArray();
+			for (var i = 0; i < fields.length; i++) {
+				if (fields[i].name == "content") {
+					fields[i].value = "";
+				}
+			}
+			return JSON.stringify(fields);
+		}
+
+		// TinyMCE is not ready while it is initializing, fall back to the
+		// textarea while the editor is not available
+		function currentEditorContent() {
+			try {
+				return editorGetContent();
+			} catch (error) {
+				return $("#jseditor").val();
+			}
+		}
+
+		function takeFormSnapshot() {
+			formSnapshot = formState();
+			contentSnapshot = currentEditorContent();
+		}
+
+		// TinyMCE initializes asynchronously and reformats the content, so the
+		// content baseline is taken again when the editor is ready
+		window.bluditTakeFormSnapshot = function() {
+			contentSnapshot = currentEditorContent();
+		};
+		takeFormSnapshot();
+
+		$("#jsform").on("submit", function() {
+			formSubmitting = true;
+		});
+
+		$(window).on("beforeunload", function(e) {
+			if (formSubmitting || formSnapshot === null) {
+				return;
+			}
+			if (formState() === formSnapshot && currentEditorContent() === contentSnapshot) {
+				return;
+			}
+
+			var message = <?php echo json_encode($L->g('You have unsaved changes')); ?>;
+			e.preventDefault();
+			e.returnValue = message;
+			return message;
+		});
+
+		// Meta description length, over 160 characters is usually truncated
+		function updateMetaDescriptionCounter() {
+			var length = $("#jsdescription").val().length;
+			$("#jsmetaDescriptionCount").text(length);
+			$("#jsmetaDescriptionCounter").toggleClass("text-danger", length > 160);
+		}
+		$("#jsdescription").on("input", updateMetaDescriptionCounter);
+		updateMetaDescriptionCounter();
 
 	});
 </script>

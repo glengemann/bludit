@@ -15,17 +15,25 @@ class Users extends dbJSON {
 		'tokenRemember'=>'',
 		'tokenAuth'=>'',
 		'tokenAuthTTL'=>'2009-03-15 14:00',
-		'twitter'=>'',
+		'website'=>'',
+		'twitter'=>'', // X, the key keeps the old name for compatibility with themes
 		'facebook'=>'',
 		'codepen'=>'',
 		'instagram'=>'',
 		'github'=>'',
 		'gitlab'=>'',
 		'linkedin'=>'',
+		'xing'=>'',
+		'telegram'=>'',
 		'mastodon'=>'',
 		'vk'=>'',
 		'youtube'=>'',
-		'bluesky'=>''
+		'bluesky'=>'',
+		'threads'=>'',
+		'tiktok'=>'',
+		'reddit'=>'',
+		'pinterest'=>'',
+		'twitch'=>''
 	);
 
 	function __construct()
@@ -127,6 +135,7 @@ class Users extends dbJSON {
 			$row['salt'] = $this->generateSalt();
 			$row['password'] = $this->generatePasswordHash($args['password'], $row['salt']);
 			$row['tokenAuth'] = $this->generateAuthToken();
+			$row['tokenRemember'] = '';
 		}
 
 		// Save the database
@@ -208,16 +217,6 @@ class Users extends dbJSON {
 			}
 		}
 		return false;
-	}
-
-	// This function clean all tokens for Remember me
-	// This function is used when some hacker try to use an invalid remember token
-	public function invalidateAllRememberTokens()
-	{
-		foreach ($this->db as $username=>$values) {
-			$this->db[$username]['tokenRemember'] = '';
-		}
-		return $this->save();
 	}
 
 	public function keys()

@@ -6,8 +6,8 @@
     "search": "Søg",
     "show-button-search": "Vis knappen søg",
     "search-results-for": "Søgeresultater for",
-    "result-found": "Resultat fundet",
-    "results-found": "Resultater fundet",
+    "result-found": "resultat fundet",
+    "results-found": "resultater fundet",
     "no-results-found": "Ingen resultater fundet",
     "no-pages-found-for-the-search": "Vi kunne ikke finde nogen sider, der matcher \"%s\"",
     "suggestions": "Forslag",
@@ -18,6 +18,5 @@
     "highlight-search-terms-in-results": "Fremhæv søgetermer i resultaterne",
     "show-result-count": "Vis antal resultater",
     "search-in-tags": "Søg i tags",
-    "search-in-categories": "Søg i kategorier",
-    "excerpt-length-(characters)": "Uddragslængde (tegn)"
+    "search-in-categories": "Søg i kategorier"
 }

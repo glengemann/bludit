@@ -107,16 +107,24 @@ define('MEDIA_MANAGER_SORT_BY_DATE', true);
 $GLOBALS['DB_TAGS_TYPES'] = array('published','static','sticky');
 
 // Allowed image extensions — used by image upload endpoints (logo, profile picture, upload-images) and transformImage()
-$GLOBALS['ALLOWED_IMG_EXTENSION'] = array('gif', 'png', 'jpg', 'jpeg', 'svg', 'webp');
+$GLOBALS['ALLOWED_IMG_EXTENSION'] = array('gif', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'avif');
 
 // Allowed image mime types
-$GLOBALS['ALLOWED_IMG_MIMETYPES'] = array('image/gif', 'image/png', 'image/jpeg', 'image/svg+xml', 'image/webp');
+$GLOBALS['ALLOWED_IMG_MIMETYPES'] = array('image/gif', 'image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/avif');
 
 // Allowed file extensions — used by API file upload and any non-image upload endpoint
-$GLOBALS['ALLOWED_FILE_EXTENSIONS'] = array('gif', 'png', 'jpg', 'jpeg', 'webp', 'pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'tar', 'gz', 'mp3', 'mp4', 'wav', 'ogg', 'json', 'md');
+$GLOBALS['ALLOWED_FILE_EXTENSIONS'] = array('gif', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'tar', 'gz', 'mp3', 'mp4', 'wav', 'ogg', 'json', 'md');
 
-// Plugins directory, the database with all the plugins available to install
-define('PLUGINS_DIRECTORY_URL', 'https://raw.githubusercontent.com/bludit/plugins/main/index.json');
+// Plugins directory, the database with all the plugins available to install,
+// generated on every merge and published alone on the index branch, signed,
+// the signatures are verified with these public keys before trusting it, see
+// Signature::open(). They are not the keys of the updates of Bludit, a leak of
+// one doesn't compromise the other
+define('PLUGINS_DIRECTORY_URL', 'https://raw.githubusercontent.com/bludit/plugins/index/index.signed.json');
+define('PLUGINS_DIRECTORY_PUBLIC_KEYS', array(
+	'ed25519' => 'tfzb4RbJXyI4daM5Y/+crwLXorLa2jjkJ1PjgtawzJ0=',
+	'ecdsa-p256-sha256' => 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBwGbbwYFDs0nt1d9GCMkkxAoNUTGIgpecIq20yPou8BUmJW01Xoj3nOt2lMJqkhEhN+otBHSIUg4yRjoIO5dKA=='
+));
 
 // Schema version of the plugins directory supported by this version of Bludit
 define('PLUGINS_DIRECTORY_SCHEMA', 1);

@@ -2,8 +2,8 @@
 
 <?php echo Bootstrap::formOpen(array('id' => 'jsform', 'class' => 'tab-content')); ?>
 
-<div class="align-middle">
-	<div class="float-end mt-1">
+<div class="form-header">
+	<div class="form-header-actions">
 		<button type="submit" class="btn btn-primary btn-sm" name="save"><?php $L->p('Save') ?></button>
 		<a class="btn btn-secondary btn-sm" href="<?php echo HTML_PATH_ADMIN_ROOT . 'dashboard' ?>" role="button"><?php $L->p('Cancel') ?></a>
 	</div>
@@ -72,6 +72,35 @@ echo Bootstrap::formInputHidden(array(
 		'class' => '',
 		'placeholder' => '',
 		'tip' => $L->g('you-can-add-a-small-text-on-the-bottom')
+	));
+
+	echo Bootstrap::formTitle(array('title' => $L->g('Admin area')));
+
+	echo Bootstrap::formSelect(array(
+		'name' => 'adminColorMode',
+		'label' => $L->g('Color mode'),
+		'options' => array('system' => $L->g('System'), 'light' => $L->g('Light'), 'dark' => $L->g('Dark')),
+		'selected' => $site->adminColorMode(),
+		'class' => '',
+		'tip' => $L->g('Dark mode for the admin area. System follows the operating system preference.')
+	));
+
+	echo Bootstrap::formSelect(array(
+		'name' => 'loginBackground',
+		'label' => $L->g('Login background'),
+		'options' => array('true' => $L->g('Enabled'), 'false' => $L->g('Disabled')),
+		'selected' => ($site->loginBackground() ? 'true' : 'false'),
+		'class' => '',
+		'tip' => $L->g('Shows a photo of the time of day behind the login form.')
+	));
+
+	echo Bootstrap::formSelect(array(
+		'name' => 'loginCardStyle',
+		'label' => $L->g('Login form style'),
+		'options' => array('glass' => $L->g('Glass'), 'solid' => $L->g('Solid'), 'dark-glass' => $L->g('Dark glass')),
+		'selected' => $site->loginCardStyle(),
+		'class' => '',
+		'tip' => $L->g('How the login form looks over the background photo. Glass lets the photo show through.')
 	));
 	?>
 </div>
@@ -596,7 +625,7 @@ echo Bootstrap::formInputHidden(array(
 			<div class="col-lg-4 col-sm-12 p-0 pe-2">
 				<label class="form-label" for="jssiteLogoInputFile"><?php $L->p('Upload image'); ?></label>
 				<input id="jssiteLogoInputFile" class="form-control" type="file" name="inputFile">
-				<button id="jsbuttonRemoveLogo" type="button" class="btn btn-primary w-100 mt-4 mb-4"><i class="fa fa-trash"></i><?php $L->p('Remove logo') ?></button>
+				<button id="jsbuttonRemoveLogo" type="button" class="btn btn-danger mt-3"><i class="fa fa-trash"></i> <?php $L->p('Remove logo') ?></button>
 			</div>
 			<div class="col-lg-8 col-sm-12 p-0 text-center">
 				<img id="jssiteLogoPreview" class="img-fluid img-thumbnail" alt="Site logo preview" src="<?php echo ($site->logo() ? DOMAIN_UPLOADS . $site->logo(false) . '?version=' . time() : HTML_PATH_CORE_IMG . 'default.svg') ?>" />

@@ -113,19 +113,23 @@ class pluginTinymce extends Plugin
 			$document_base_url = '';
 		}
 
+		$imageAltText = json_encode($L->g('Image description'));
+
 		$html = <<<EOF
 <script>
 
 	// Insert an image in the editor at the cursor position
 	// Function required for Bludit
-	function editorInsertMedia(filename) {
-		tinymce.activeEditor.insertContent("<img src=\""+filename+"\">");
+	function editorInsertMedia(filename, alt) {
+		var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : $imageAltText;
+		tinymce.activeEditor.insertContent("<img src=\""+sanitizeHTML(filename)+"\" alt=\""+sanitizeHTML(String(imageAlt))+"\">");
 	}
 
 	// Insert a linked image in the editor at the cursor position
 	// Function required for Bludit
-	function editorInsertLinkedMedia(filename, link) {
-		tinymce.activeEditor.insertContent("<a href=\""+link+"\"><img src=\""+filename+"\"></a>");
+	function editorInsertLinkedMedia(filename, link, alt) {
+		var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : $imageAltText;
+		tinymce.activeEditor.insertContent("<a href=\""+sanitizeHTML(link)+"\"><img src=\""+sanitizeHTML(filename)+"\" alt=\""+sanitizeHTML(String(imageAlt))+"\"></a>");
 	}
 
 	// Returns the content of the editor
@@ -146,11 +150,13 @@ class pluginTinymce extends Plugin
 		branding: false,
 		browser_spellcheck: true,
 		pagebreak_separator: PAGE_BREAK,
+		pagebreak_split_block: true,
 		paste_as_text: true,
 		remove_script_host: false,
 		convert_urls: true,
 		relative_urls: false,
 		valid_elements: "*[*]",
+		sandbox_iframes: false,
 		cache_suffix: "?version=$version",
 		license_key: "gpl",
 		promotion: false,
@@ -162,7 +168,14 @@ class pluginTinymce extends Plugin
 		content_css: "$content_css",
 		codesample_languages: [$codesampleConfig],
 		image_description: true,
-		image_advtab: true
+		image_advtab: true,
+		init_instance_callback: function(editor) {
+			// Let the content form take its initial snapshot now that the
+			// editor is ready and the content has its final formatting
+			if (typeof window.bluditTakeFormSnapshot == "function") {
+				window.bluditTakeFormSnapshot();
+			}
+		}
 	});
 
 </script>

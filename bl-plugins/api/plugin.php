@@ -197,6 +197,9 @@ class pluginAPI extends Plugin
 		// (DELETE) /api/pages/<key>
 		elseif (($method === 'DELETE') && ($parameters[0] === 'pages') && !empty($parameters[1]) && $writePermissions) {
 			$pageKey = $parameters[1];
+			if (isset($parameters[2])) {
+				$pageKey = $parameters[1] . '/' . $parameters[2];
+			}
 			$data = $this->deletePage($pageKey);
 		}
 		// (POST) /api/pages
@@ -285,6 +288,14 @@ class pluginAPI extends Plugin
 				$this->response(400, 'Bad Request', array('message' => 'Invalid page key.'));
 			}
 			$data = $this->uploadFile($pageKey);
+		}
+		// (GET) /api/template
+		elseif (($method === 'GET') && ($parameters[0] === 'template') && empty($parameters[1]) && $writePermissions) {
+			$data = $this->getTemplate();
+		}
+		// (PUT) /api/template
+		elseif (($method === 'PUT') && ($parameters[0] === 'template') && empty($parameters[1]) && $writePermissions) {
+			$data = $this->editTemplate($inputs);
 		} else {
 			$this->response(401, 'Unauthorized', array('message' => 'Access denied or invalid endpoint.'));
 		}
@@ -650,6 +661,16 @@ class pluginAPI extends Plugin
 		// This function is defined on functions.php
 		$key = createPage($args);
 		if ($key === false) {
+			// A plugin hooked on beforePageCreate cancelled the operation, this is not a bad request
+			$vetoReason = Theme::lastVetoReason();
+			if ($vetoReason !== false) {
+				$this->setStatus(409);
+				return array(
+					'status' => '1',
+					'message' => $vetoReason
+				);
+			}
+
 			$this->setStatus(400);
 			return array(
 				'status' => '1',
@@ -692,6 +713,16 @@ class pluginAPI extends Plugin
 		$newKey = editPage($args);
 
 		if ($newKey === false) {
+			// A plugin hooked on beforePageModify cancelled the operation, this is not a bad request
+			$vetoReason = Theme::lastVetoReason();
+			if ($vetoReason !== false) {
+				$this->setStatus(409);
+				return array(
+					'status' => '1',
+					'message' => $vetoReason
+				);
+			}
+
 			$this->setStatus(400);
 			return array(
 				'status' => '1',
@@ -729,10 +760,28 @@ class pluginAPI extends Plugin
 			);
 		}
 
+		if (count($pages->getChildren($key)) > 0) {
+			$this->setStatus(409);
+			return array(
+				'status' => '1',
+				'message' => 'The page has children, delete or move them first.'
+			);
+		}
+
 		if (deletePage($key)) {
 			return array(
 				'status' => '0',
 				'message' => 'Page deleted.'
+			);
+		}
+
+		// A plugin hooked on beforePageDelete cancelled the operation, this is not a server error
+		$vetoReason = Theme::lastVetoReason();
+		if ($vetoReason !== false) {
+			$this->setStatus(409);
+			return array(
+				'status' => '1',
+				'message' => $vetoReason
 			);
 		}
 
@@ -791,11 +840,53 @@ class pluginAPI extends Plugin
 			);
 		}
 
+		// Sanitize the filename, the same as the images uploaded from the admin panel
+		// The name comes from the client, without this it can write outside the tmp directory
+		$filename = basename($_FILES['image']['name']);
+		$filenameWithoutExt = pathinfo($filename, PATHINFO_FILENAME);
+		$filenameWithoutExt = Text::removeSpecialCharacters($filenameWithoutExt, '-');
+		$filenameWithoutExt = Text::removeQuotes($filenameWithoutExt);
+		$filenameWithoutExt = Text::removeSpaces($filenameWithoutExt, '-');
+		$fileExtension = Text::lowercase(Filesystem::extension($filename));
+		if (Text::isEmpty($filenameWithoutExt)) {
+			$filenameWithoutExt = 'image';
+		}
+		$filename = $filenameWithoutExt . '.' . $fileExtension;
+
+		// Check the extension and the MIME type before moving the file
+		// A rejected file never reaches the Bludit tmp directory
+		if (!in_array($fileExtension, $GLOBALS['ALLOWED_IMG_EXTENSION'])) {
+			$this->setStatus(400);
+			return array(
+				'status' => '1',
+				'message' => 'Image extension not allowed.'
+			);
+		}
+
+		$fileMimeType = Filesystem::mimeType($_FILES['image']['tmp_name']);
+		if (($fileMimeType === false) || !in_array($fileMimeType, $GLOBALS['ALLOWED_IMG_MIMETYPES'])) {
+			$this->setStatus(400);
+			return array(
+				'status' => '1',
+				'message' => 'Image MIME type not allowed.'
+			);
+		}
+
+		if (!Filesystem::directoryExists(PATH_TMP)) {
+			Filesystem::mkdir(PATH_TMP, true);
+		}
+
 		// Move from PHP tmp file to Bludit tmp directory
-		Filesystem::mv($_FILES['image']['tmp_name'], PATH_TMP . $_FILES['image']['name']);
+		if (!Filesystem::mv($_FILES['image']['tmp_name'], PATH_TMP . $filename)) {
+			$this->setStatus(500);
+			return array(
+				'status' => '1',
+				'message' => 'Error moving the image to the temporary directory.'
+			);
+		}
 
 		// Transform image and create thumbnails
-		$image = transformImage(PATH_TMP . $_FILES['image']['name'], $imageDirectory, $thumbnailDirectory);
+		$image = transformImage(PATH_TMP . $filename, $imageDirectory, $thumbnailDirectory);
 		if ($image) {
 			$filename = Filesystem::filename($image);
 			return array(
@@ -806,10 +897,15 @@ class pluginAPI extends Plugin
 			);
 		}
 
+		// Don't leave the file in the tmp directory
+		if (file_exists(PATH_TMP . $filename)) {
+			Filesystem::rmfile(PATH_TMP . $filename);
+		}
+
 		$this->setStatus(400);
 		return array(
 			'status' => '1',
-			'message' => 'Image extension not allowed.'
+			'message' => 'Error processing the image.'
 		);
 	}
 
@@ -850,6 +946,63 @@ class pluginAPI extends Plugin
 		return array(
 			'status' => '1',
 			'message' => 'Error trying to edit the settings.'
+		);
+	}
+
+	/*
+	 | Returns the HTML template: the source files, what each file is for and
+	 | the placeholders the files can use
+	 |
+	 | @return	array
+	 */
+	private function getTemplate()
+	{
+		global $site;
+		return array(
+			'status' => '0',
+			'message' => 'Template.',
+			'data' => array(
+				'active' => $site->theme() === 'template',
+				'files' => HtmlTemplate::files(),
+				'fileDescriptions' => HtmlTemplate::FILES,
+				'placeholders' => HtmlTemplate::reference(),
+				'syntax' => '{{ name }} prints a placeholder. {{#if name}} ... {{else}} ... {{/if}} and {{#if not name}} test one. Everything else is printed as written.',
+				'guide' => HtmlTemplate::guide()
+			)
+		);
+	}
+
+	/*
+	 | Edits some files of the HTML template, the other files keep their content
+	 | The set is compiled before anything is written, an error returns the
+	 | file and line
+	 |
+	 | @args	array	array('files' => array('page.html' => '...'))
+	 |
+	 | @return	array
+	 */
+	private function editTemplate($args)
+	{
+		if (empty($args['files']) || !is_array($args['files'])) {
+			$this->setStatus(400);
+			return array(
+				'status' => '1',
+				'message' => 'Missing "files", an object with the file name as key and the content as value.'
+			);
+		}
+
+		$result = HtmlTemplate::save($args['files']);
+		if ($result !== true) {
+			$this->setStatus(400);
+			return array(
+				'status' => '1',
+				'message' => $result
+			);
+		}
+
+		return array(
+			'status' => '0',
+			'message' => 'Template saved.'
 		);
 	}
 

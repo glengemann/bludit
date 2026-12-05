@@ -20,21 +20,32 @@ if ($filename===false || $filename==='') {
 	ajaxResponse(1, 'The filename is empty.');
 }
 
-if ($uuid && IMAGE_RESTRICT) {
-	if (Text::stringContains($uuid, DS, false)) {
+// The images belong to a page when they are restricted, the page is always required
+if (IMAGE_RESTRICT) {
+	if (!$pages->isValidUUID($uuid)) {
 		ajaxResponse(1, 'Invalid uuid.');
+	}
+	if (!canManagePageImages($uuid)) {
+		ajaxResponse(1, $L->g('You do not have sufficient permissions'));
 	}
 	$imagePath = PATH_UPLOADS_PAGES.$uuid.DS;
 	$thumbnailPath = PATH_UPLOADS_PAGES.$uuid.DS.'thumbnails'.DS;
 } else {
 	$imagePath = PATH_UPLOADS;
 	$thumbnailPath = PATH_UPLOADS_THUMBNAILS;
+	// The site logo is in the same directory, only the settings can change it
+	if (strcasecmp($filename, (string) $site->logo(false)) === 0) {
+		ajaxResponse(1, $L->g('You do not have sufficient permissions'));
+	}
 }
 
-// Delete the original
-if (Sanitize::pathFile($imagePath, $filename)) {
-	Filesystem::rmfile($imagePath.$filename);
+// Delete the original, keep the metadata and the thumbnail when it fails
+if (!Sanitize::pathFile($imagePath, $filename) || !Filesystem::rmfile($imagePath.$filename)) {
+	ajaxResponse(1, 'Error deleting the image.');
 }
+
+// Remove the metadata (alt text and cached properties) for the image
+mediaManagerMetadataDelete($uuid, $filename);
 
 // Delete the thumbnail. Exact-name match is the fast path (new uploads have
 // matching extensions). If no exact match, fall back to any allowed-extension
@@ -42,7 +53,16 @@ if (Sanitize::pathFile($imagePath, $filename)) {
 // forced to .jpg while the original kept its real extension. Before deleting
 // a mismatched candidate, verify no other original owns that extension, to
 // avoid taking out an unrelated image's thumbnail.
-if (Sanitize::pathFile($thumbnailPath, $filename) && is_file($thumbnailPath.$filename)) {
+// SVG thumbnails are symlinks to the original, so they must be checked with
+// is_link() and removed with unlink(). Sanitize::pathFile() can't be used here
+// because it resolves symlinks (CHECK_SYMBOLIC_LINKS) and rejects a link that
+// points outside the thumbnails directory. $filename is already a basename()
+// and only the directory entry itself is removed, never the link target.
+$thumbnailEntry = function ($file) use ($thumbnailPath) {
+	return is_file($thumbnailPath.$file) || is_link($thumbnailPath.$file);
+};
+
+if ($thumbnailEntry($filename)) {
 	Filesystem::rmfile($thumbnailPath.$filename);
 } else {
 	$base = pathinfo($filename, PATHINFO_FILENAME);
@@ -54,7 +74,7 @@ if (Sanitize::pathFile($thumbnailPath, $filename) && is_file($thumbnailPath.$fil
 		if (is_file($imagePath.$candidate)) {
 			continue;
 		}
-		if (Sanitize::pathFile($thumbnailPath, $candidate) && is_file($thumbnailPath.$candidate)) {
+		if ($thumbnailEntry($candidate)) {
 			Filesystem::rmfile($thumbnailPath.$candidate);
 		}
 	}

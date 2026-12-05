@@ -11,7 +11,7 @@ class pluginSuneditor extends Plugin
 	public function init()
 	{
 		$this->dbFields = array(
-			'buttons' => 'undo,redo,|,bold,underline,italic,strike,|,fontColor,backgroundColor,removeFormat,|,list,align,outdent,indent,|,link,image,table,hr,|,fullScreen,codeView,showBlocks'
+			'buttons' => 'undo,redo,|,blockStyle,|,bold,underline,italic,strike,|,fontColor,backgroundColor,removeFormat,|,list,align,outdent,indent,|,link,image,table,hr,|,fullScreen,codeView,showBlocks'
 		);
 	}
 
@@ -75,29 +75,44 @@ class pluginSuneditor extends Plugin
 		}
 
 		$buttonList = json_encode($this->buildButtonList($this->getValue('buttons')));
-		$imageAltText = htmlspecialchars($L->g('Image description'), ENT_QUOTES);
+		$imageAltText = json_encode($L->g('Image description'));
 
 		$html = <<<EOF
 <script>
 
 	var sunEditor = null;
 
+	// Insert HTML at the cursor position, or at the end in code view
+	function editorInsertHTML(html) {
+		if (sunEditor.$.frameContext.get('isCodeView')) {
+			sunEditor.$.html.add(html);
+		} else {
+			sunEditor.$.html.insert(html);
+		}
+	}
+
 	// Insert an image in the editor at the cursor position
 	// Function required for Bludit
-	function editorInsertMedia(filename) {
-		sunEditor.insertHTML("<img src=\""+filename+"\" alt=\"$imageAltText\">");
+	function editorInsertMedia(filename, alt) {
+		var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : $imageAltText;
+		editorInsertHTML("<img src=\""+sanitizeHTML(filename)+"\" alt=\""+sanitizeHTML(String(imageAlt))+"\">");
 	}
 
 	// Insert a linked image in the editor at the cursor position
 	// Function required for Bludit
-	function editorInsertLinkedMedia(filename, link) {
-		sunEditor.insertHTML("<a href=\""+link+"\"><img src=\""+filename+"\" alt=\"$imageAltText\"></a>");
+	function editorInsertLinkedMedia(filename, link, alt) {
+		var imageAlt = (typeof alt != 'undefined' && alt !== null) ? alt : $imageAltText;
+		editorInsertHTML("<a href=\""+sanitizeHTML(link)+"\"><img src=\""+sanitizeHTML(filename)+"\" alt=\""+sanitizeHTML(String(imageAlt))+"\"></a>");
 	}
 
 	// Returns the content of the editor
 	// Function required for Bludit
 	function editorGetContent() {
-		return sunEditor.getContents();
+		// In code view the content is in the textarea, not in the editor
+		if (sunEditor.$.frameContext.get('isCodeView')) {
+			return sunEditor.$.frameContext.get('code').value;
+		}
+		return sunEditor.$.html.get();
 	}
 
 	sunEditor = SUNEDITOR.create(document.getElementById('jseditor'), {

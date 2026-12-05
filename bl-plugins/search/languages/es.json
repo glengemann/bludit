@@ -6,8 +6,8 @@
     "search": "Buscar",
     "show-button-search": "Mostrar boton buscar",
     "search-results-for": "Resultados de búsqueda para",
-    "result-found": "Resultado encontrado",
-    "results-found": "Resultados encontrados",
+    "result-found": "resultado encontrado",
+    "results-found": "resultados encontrados",
     "no-results-found": "No se encontraron resultados",
     "no-pages-found-for-the-search": "No pudimos encontrar páginas que coincidan con \"%s\"",
     "suggestions": "Sugerencias",
@@ -18,6 +18,5 @@
     "highlight-search-terms-in-results": "Resaltar términos de búsqueda en los resultados",
     "show-result-count": "Mostrar recuento de resultados",
     "search-in-tags": "Buscar en etiquetas",
-    "search-in-categories": "Buscar en categorías",
-    "excerpt-length-(characters)": "Longitud del extracto (caracteres)"
+    "search-in-categories": "Buscar en categorías"
 }

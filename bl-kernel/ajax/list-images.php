@@ -8,10 +8,11 @@ header('Content-Type: application/json');
 | @_POST['path']	string	Pre-defined name for the directory to read, its pre-defined to avoid security issues
 | @_POST['uuid']	string	Page UUID
 |
-| @return	array	Each file is an object with 'filename' (original) and
+| @return	array	Each file is an object with 'filename' (original),
 |			'thumbnail' (resolved preview filename — may differ from
 |			the original for legacy pairs or fall back to it when no
-|			thumbnail exists).
+|			thumbnail exists), 'alt', 'width', 'height', 'bytes' and
+|			'mime'.
 */
 
 // $_POST
@@ -32,8 +33,11 @@ if ($path !== 'thumbnails') {
 
 // Resolve the originals and thumbnails directories
 if ($uuid && IMAGE_RESTRICT) {
-	if (Text::stringContains($uuid, DS, false)) {
+	if (!$pages->isValidUUID($uuid)) {
 		ajaxResponse(1, 'Invalid uuid.');
+	}
+	if (!canManagePageImages($uuid)) {
+		ajaxResponse(1, $L->g('You do not have sufficient permissions'));
 	}
 	$imagePath = PATH_UPLOADS_PAGES.$uuid.DS;
 	$thumbnailPath = PATH_UPLOADS_PAGES.$uuid.DS.'thumbnails'.DS;
@@ -42,19 +46,12 @@ if ($uuid && IMAGE_RESTRICT) {
 	$thumbnailPath = PATH_UPLOADS_THUMBNAILS;
 }
 
-// Scan originals and pair each with its matching thumbnail
-$listOfFilesByPage = mediaManagerListImages($imagePath, $thumbnailPath, MEDIA_MANAGER_NUMBER_OF_FILES);
-
-if (isset($listOfFilesByPage[$pageNumber])) {
-	ajaxResponse(0, 'List of files and number of chunks.', array(
-		'numberOfPages'=>count($listOfFilesByPage),
-		'files'=>$listOfFilesByPage[$pageNumber]
-	));
-}
+// Scan originals and pair each with its thumbnail
+$list = mediaManagerListImages($imagePath, $thumbnailPath, MEDIA_MANAGER_NUMBER_OF_FILES, $uuid, $pageNumber + 1);
 
 ajaxResponse(0, 'List of files and number of chunks.', array(
-	'numberOfPages'=>0,
-	'files'=>array()
+	'numberOfPages'=>$list['numberOfPages'],
+	'files'=>$list['files']
 ));
 
 ?>
