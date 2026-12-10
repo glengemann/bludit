@@ -30,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -42,7 +42,7 @@ jobs:
 
       - name: Cache static analysis tools
         id: cache-tools
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: tools/phpstan
           key: ${{ runner.os }}-phpstan-php${{ env.PHP_VERSION }}-${{ env.PHPSTAN_VERSION }}-${{ env.EXTENSION_INSTALLER_VERSION }}-${{ env.PHPSTAN_SECURITY_VERSION }}-${{ env.PHPSTAN_DISALLOWED_CALLS_VERSION }}
