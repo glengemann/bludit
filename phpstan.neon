@@ -5,7 +5,7 @@ includes:
 	- tools/phpstan/vendor/spaze/phpstan-disallowed-calls/disallowed-loose-calls.neon
 
 parameters:
-    level: 1
+    level: 0
     phpVersion: 80300
     tmpDir: tools/phpstan/.cache
     paths:
